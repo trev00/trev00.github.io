@@ -1,0 +1,3 @@
+# Ask every crawler to stay out: this site is not meant to be indexed.
+User-agent: *
+Disallow: /
