@@ -1,14 +1,14 @@
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 
 // The public pages. A page is on trevortuck.com if and only if it's listed here:
-// scripts/publish.py publishes exactly these folders. Drafts go in drafts.js.
+// scripts/publish.py publishes exactly these folders. Private pages go in drafts.js.
 const PAGES = [
   // Home is '/' — the page itself lives in index.html, which the server serves there.
   // Every other page is a folder's index.html, served at '/folder/'.
   { href: '/',                          title: 'Home',                     model: '/shared/models/head-tube-lug.glb' },
   { href: '/lattice-structures/',       title: 'Lattice Structures',       model: '/lattice-structures/models/bcc-lattice.glb' },
   { href: '/fishing/',                  title: 'Fishing',                  model: '/fishing/models/taiyaki-bowl.glb' },
-  { href: '/longshore-casual/',         title: 'Longshore Casual',         model: '/shared/models/head-tube-lug.glb' },
+  { href: '/longshore-casual/',         title: 'Longshore Casual',         model: '/longshore-casual/models/shipping-container.glb' },
 ];
 
 // drafts.js is never published, so the live site never asks for it. The catch
@@ -28,6 +28,18 @@ const path = location.pathname.replace(/\/index\.html$/, '/');
 const decoded = decodeURIComponent(path);
 const current = ALL.find((p) => decodeURIComponent(p.href) === decoded);
 
+// A page may name a group. The sidebar shows one entry per group, under the
+// group's name and linking to its first page, and every page in the group gets
+// a row of links to the group's pages above its content. A page with no group
+// is an entry of its own.
+const ENTRIES = [];
+for (const p of ALL) {
+  const entry = p.group && ENTRIES.find((e) => e.group === p.group);
+  if (entry) entry.pages.push(p);
+  else ENTRIES.push({ group: p.group, href: p.href, title: p.group || p.title, pages: [p] });
+}
+const group = ENTRIES.find((e) => e.pages.length > 1 && e.pages.includes(current));
+
 const sidebar = document.getElementById('sidebar');
 if (sidebar) {
   sidebar.className = 'sidebar';
@@ -39,11 +51,21 @@ if (sidebar) {
       <p><a href="https://github.com/trev00" target="_blank" rel="noopener">github</a></p>
     </div>
     ${current?.model ? `<div class="highlight" data-model="${current.model}" data-lock></div>` : ''}
-    <nav><ul>${ALL.map((p) => `
-      <li><a href="${p.href}"${p === current ? ' aria-current="page"' : ''}>${p.title}${
-        DRAFTS.includes(p) ? ' <span class="draft-tag">draft</span>' : ''}</a></li>`
+    <nav><ul>${ENTRIES.map((e) => `
+      <li><a href="${e.href}"${e.pages.includes(current) ? ' aria-current="page"' : ''}>${e.title}${
+        e.pages.every((p) => DRAFTS.includes(p)) ? ' <span class="private-tag">private</span>' : ''}</a></li>`
     ).join('')}
     </ul></nav>`;
+}
+
+// The group's link row, first thing in the article. Each link is a page of its
+// own; nothing is switched in place.
+const article = document.querySelector('article');
+if (group && article) {
+  article.insertAdjacentHTML('afterbegin', `
+    <nav class="group-links" aria-label="${group.title} pages">${group.pages.map((p) =>
+      `<a href="${p.href}"${p === current ? ' aria-current="page"' : ''}>${p.title}</a>`
+    ).join('')}</nav>`);
 }
 
 const io = new IntersectionObserver((entries) => {

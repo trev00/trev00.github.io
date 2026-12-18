@@ -106,10 +106,81 @@ nav a {
 }
 nav a:hover { color: var(--text); }
 nav a[aria-current="page"] { color: var(--accent); }
-/* Localhost only: marks a drafts.js page, which isn't on the live site. */
-nav .draft-tag { margin-left: .4em; font-size: .75em; opacity: .6; }
+/* Localhost only: marks a page that isn't on the live site. */
+nav .private-tag { margin-left: .4em; font-size: .75em; opacity: .6; }
 
 .fullname, nav a { text-decoration: none; }
+
+/* Group links: a row of links at the top of each page in a group, one link per
+   page, with the current page marked. site.js writes it:
+
+   <nav class="group-links" aria-label="Group pages">
+     <a href="/one/" aria-current="page">One</a>
+     <a href="/two/">Two</a>
+   </nav>
+
+   Underline tabs: the links sit on a hairline rule, and the current page's tab
+   has full-strength text and a 2px accent bar on the rule. On a narrow screen
+   the row scrolls sideways inside itself. The flex, padding and font-size
+   lines undo the sidebar's nav rules above for this row. */
+.group-links {
+  flex: none;
+  display: flex;
+  gap: 1.5em;
+  /* The scroller clips whatever leaves its padding box, so the 4px padding
+     holds the focus rings; the negative margin puts the text back on the
+     column's edge. */
+  margin: 0 -4px 2.25em;
+  padding: 4px 4px 3px;
+  line-height: 1.5;
+  overflow-x: auto;
+  /* Where scrolling to a tab stops short of the edge: clear of the 32px fade
+     below, so a tab scrolled to is never faded. */
+  scroll-padding-inline: 40px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  /* The rule, as a background so it stays put while the tabs scroll over it. */
+  background: linear-gradient(var(--line), var(--line)) left 4px bottom 3px / calc(100% - 8px) 1px no-repeat;
+}
+.group-links a {
+  flex: none;
+  display: block;
+  padding: .45em 0 .55em;
+  font-size: inherit;
+  white-space: nowrap;
+  color: var(--dim);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+.group-links a:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.group-links a:hover { color: var(--text); border-bottom-color: var(--dim); }
+.group-links a[aria-current="page"] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+  /* Opens the row scrolled to the current tab, wherever it sits in the
+     group. Chromium only so far; elsewhere the row opens at its start. */
+  scroll-initial-target: nearest;
+}
+/* When the row overflows, its edges fade where there is more to scroll to.
+   The fade follows the scroll position (a scroll-driven animation); without
+   overflow the timeline is inactive and nothing fades. Browsers without
+   scroll timelines show the row unfaded. */
+@property --links-fade-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --links-fade-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes links-fade {
+  from { --links-fade-l: 0px; --links-fade-r: 32px; }
+  12% { --links-fade-l: 32px; }
+  88% { --links-fade-r: 32px; }
+  to { --links-fade-l: 32px; --links-fade-r: 0px; }
+}
+@supports (animation-timeline: scroll()) {
+  .group-links {
+    mask-image: linear-gradient(to right, transparent, #000 var(--links-fade-l), #000 calc(100% - var(--links-fade-r)), transparent);
+    animation: links-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+@media print { .group-links { display: none; } }
 
 /* Article — free-floating text, no card */
 

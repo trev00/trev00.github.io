@@ -183,7 +183,8 @@ export function createViewer(el, url, { lock = false, zoom = 1 } = {}) {
         const toggle = document.createElement('button');
         toggle.className = 'reset labels-toggle';
         toggle.type = 'button';
-        toggle.textContent = 'Hide Labels';
+        // A figure with class="model labels-off" starts with its labels hidden.
+        toggle.textContent = el.classList.contains('labels-off') ? 'Show Labels' : 'Hide Labels';
         toggle.addEventListener('click', () => {
           const off = el.classList.toggle('labels-off');
           toggle.textContent = off ? 'Show Labels' : 'Hide Labels';
